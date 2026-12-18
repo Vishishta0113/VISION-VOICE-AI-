@@ -1,0 +1,37 @@
+# Python / Virtual Environments
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / Frontend builds
+node_modules/
+Project/frontend/dist/
+*.local
+
+# Model caches & large third-party weights (auto-downloaded at runtime)
+Project/backend/.clip/
+Project/backend/weights/clip/
+Project/backend/.ultralytics/
+Project/backend/runs/
+Project/backend/yolov8n.pt
+Project/backend/yolov8s.pt
+Project/backend/yolov8n-cls.pt
+Project/backend/yolov8s-cls.pt
+Project/backend/yolov8s-pose.pt
+Project/backend/yolov8s-worldv2.pt
+
+# Large training datasets, archives, and training logs
+Project/backend/custom_training/kaggle_har/
+Project/backend/custom_training/runs/
+Project/backend/custom_training/yolo_dataset/
+Project/backend/custom_training/yolo_dataset_v2/
+*.zip
+*.npy
+
+# Runtime session memory
+Project/backend/weights/object_memory.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db

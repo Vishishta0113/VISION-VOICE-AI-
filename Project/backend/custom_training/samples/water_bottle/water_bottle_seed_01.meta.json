@@ -1,0 +1,10 @@
+{
+  "class_name": "water_bottle",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.11,
+    0.06,
+    0.8,
+    0.96
+  ]
+}

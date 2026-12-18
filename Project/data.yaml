@@ -1,0 +1,34 @@
+path: dataset
+train: images/train
+val: images/val
+names:
+  0: person
+  1: mobile_phone
+  2: laptop
+  3: charger
+  4: earphones
+  5: airpods
+  6: watch
+  7: keys
+  8: wallet
+  9: bag
+  10: water_bottle
+  11: medicine_strip
+  12: tablet
+  13: pen
+  14: pencil
+  15: notebook
+  16: book
+  17: chair
+  18: table
+  19: door
+  20: window
+  21: stairs
+  22: spoon
+  23: plate
+  24: food
+  25: shoes
+  26: remote_control
+  27: electrical_switch
+  28: glasses
+  29: cap

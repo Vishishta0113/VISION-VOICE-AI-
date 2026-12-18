@@ -1,0 +1,10 @@
+{
+  "class_name": "laptop",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.0,
+    0.34,
+    0.98,
+    0.92
+  ]
+}

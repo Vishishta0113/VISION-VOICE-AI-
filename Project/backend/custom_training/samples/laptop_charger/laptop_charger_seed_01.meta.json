@@ -1,0 +1,10 @@
+{
+  "class_name": "laptop_charger",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.08,
+    0.14,
+    0.94,
+    0.88
+  ]
+}

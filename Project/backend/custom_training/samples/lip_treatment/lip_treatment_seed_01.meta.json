@@ -1,0 +1,10 @@
+{
+  "class_name": "lip_treatment",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.01,
+    0.2,
+    0.99,
+    0.87
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "class_name": "wrist_watch",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.25,
+    0.01,
+    0.78,
+    0.87
+  ]
+}

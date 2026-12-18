@@ -1,0 +1,34 @@
+{
+  "weights_path": "C:\\DEEP LEARNING\\Project Sneha\\Project\\backend\\weights\\custom_riya_16.pt",
+  "base_model": "yolov8n.pt",
+  "classes": [
+    "wrist_watch",
+    "hair_clip",
+    "medicine_strip",
+    "phone_charger",
+    "id_card",
+    "laptop_charger",
+    "wireless_earbuds",
+    "eraser",
+    "pen",
+    "ruler",
+    "ring",
+    "water_bottle",
+    "laptop",
+    "spoon",
+    "notebook",
+    "lip_treatment"
+  ],
+  "epochs": 24,
+  "imgsz": 480,
+  "train_seconds": 1793.9,
+  "trained_at": 1797271644.7364178,
+  "metrics": {
+    "mAP50": 0.9057,
+    "mAP50_95": 0.5703,
+    "precision": 0.906,
+    "recall": 0.8181,
+    "train_images": 148,
+    "val_images": 70
+  }
+}

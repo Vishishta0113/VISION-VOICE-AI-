@@ -1,0 +1,10 @@
+{
+  "class_name": "medicine_strip",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.26,
+    0.36,
+    0.77,
+    0.93
+  ]
+}

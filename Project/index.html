@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMART AI VISION – RIYA</title>
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#10202b;--mute:#52656f;--acc:#0b6e6e;--acc2:#ffb703;--bad:#c1121f;--line:#cfd9de}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1519;--card:#142129;--ink:#eaf3f6;--mute:#9db3bc;--acc:#3dd6c6;--acc2:#ffd166;--bad:#ff6b6b;--line:#27404a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+header{display:flex;gap:16px;align-items:center;padding:16px 24px;border-bottom:2px solid var(--line)}
+.logo{width:52px;height:52px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:var(--bg);font-weight:800;font-size:28px}
+h1{font-size:1.35rem;margin:0}h1 small{display:block;font-weight:400;color:var(--mute);font-size:.85rem}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding:20px 24px;max-width:1300px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.video{position:relative;aspect-ratio:4/3;background:#000;border-radius:10px;overflow:hidden}
+video,canvas#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+button,select{font:inherit;min-height:64px;border-radius:12px;border:3px solid var(--acc);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer}
+button.go{background:var(--acc);color:var(--bg);font-weight:800;font-size:1.2rem}button.stop{border-color:var(--bad);color:var(--bad);font-weight:800;font-size:1.2rem}
+:focus-visible{outline:4px solid var(--acc2);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}label{color:var(--mute)}
+.pill{padding:4px 12px;border-radius:99px;border:2px solid var(--line);font-weight:700}.pill.on{border-color:var(--acc);color:var(--acc)}.pill.listen{border-color:var(--acc2);color:var(--acc2)}
+ul{margin:0;padding-left:20px}.log{max-height:200px;overflow:auto;font-size:.95rem}.u{color:var(--acc2)}.r{color:var(--acc)}
+#alert{display:none;background:var(--bad);color:#fff;padding:10px;border-radius:10px;font-weight:800;margin-bottom:10px}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header><div class="logo" aria-hidden="true">R</div><h1>SMART AI VISION – RIYA<small>Real-time visual and voice companion</small></h1></header>
+<main>
+<div>
+ <section aria-label="Camera">
+  <div id="alert" role="alert"></div>
+  <div class="video"><video id="v" playsinline muted aria-label="Camera preview"></video><canvas id="ov" aria-hidden="true"></canvas></div>
+  <div class="ctl">
+   <button id="start" class="go" aria-label="Start assistant">Start Assistant</button>
+   <button id="stop" class="stop" aria-label="Stop assistant">Stop Assistant</button>
+  </div>
+  <p class="sr" aria-live="polite" id="live"></p>
+  <div class="row"><span class="pill" id="pAsst">Assistant: off</span><span class="pill" id="pMic">Mic: off</span><span class="pill" id="pLang">Language: English</span><span class="pill" id="pModel">Models: not loaded</span></div>
+  <p style="color:var(--mute);margin:8px 0 0">Press <b>Space</b> to start/stop. Then say “Hey Riya, what is in front of me?”</p>
+ </section>
+ <section style="margin-top:20px" aria-label="Conversation"><h2>Conversation</h2><div class="log" id="chat" aria-live="off"></div></section>
+</div>
+<div style="display:grid;gap:20px;align-content:start">
+ <section aria-label="Live objects"><h2>Live objects</h2><ul id="objs"><li>Nothing yet</li></ul></section>
+ <section aria-label="Activity"><h2>People and activity</h2><ul id="acts"><li>Nothing yet</li></ul></section>
+ <section aria-label="Environment"><h2>Environment</h2><div id="env">Not started</div></section>
+ <section aria-label="Detected object history"><h2>Object history</h2><div class="log" id="hist"></div></section>
+ <section aria-label="Settings"><h2>Settings</h2>
+  <div class="row"><label for="lang">Language</label><select id="lang"><option value="en">English</option><option value="te">Telugu</option><option value="hi">Hindi</option><option value="ta">Tamil</option><option value="kn">Kannada</option><option value="ml">Malayalam</option></select></div>
+  <div class="row"><label for="rate">Speech speed</label><input id="rate" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+  <div class="row"><label for="cam">Camera</label><select id="cam"><option value="user">Facing me (selfie)</option><option value="environment">Facing forward (rear)</option></select></div>
+  <div class="row"><input id="auto" type="checkbox" checked style="width:28px;height:28px"><label for="auto">Automatic guidance (speak when something important changes)</label></div>
+  <div class="row"><input id="srv" type="checkbox" style="width:28px;height:28px"><label for="srv">Use custom YOLO server (needs server.py)</label></div>
+ </section>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const V=$("v"),OV=$("ov"),octx=OV.getContext("2d");
+const LOCALE={en:"en-IN",te:"te-IN",hi:"hi-IN",ta:"ta-IN",kn:"kn-IN",ml:"ml-IN"};
+const LNAME={en:"English",te:"Telugu",hi:"Hindi",ta:"Tamil",kn:"Kannada",ml:"Malayalam"};
+/* ---- phrases per language (object names fall back to English if missing) ---- */
+const T={
+en:{see:"I can see",L:"on your left",F:"in front of you",R:"on your right",none:"I can't see anything notable right now.",care:(o,p)=>`Please be careful. There is ${o} ${p}.`,appr:o=>`${o} is approaching.`,yes:"Yes, I'm listening.",bye:"Stopping the assistant.",ready:"Riya is ready. Say Hey Riya to ask me anything.",and:"and",
+ n:{person:"a person",chair:"a chair","dining table":"a table",laptop:"a laptop","cell phone":"a mobile phone",bottle:"a bottle",book:"a book",car:"a car",bus:"a bus",truck:"a truck",bicycle:"a bicycle",motorcycle:"a motorcycle",dog:"a dog"}},
+hi:{see:"मुझे दिखाई दे रहा है",L:"आपके बाईं ओर",F:"आपके सामने",R:"आपके दाईं ओर",none:"अभी कुछ खास दिखाई नहीं दे रहा।",care:(o,p)=>`सावधान, ${p} ${o} है।`,appr:o=>`${o} आपकी ओर आ रहा है।`,yes:"जी, बोलिए।",bye:"सहायक बंद हो रहा है।",ready:"रिया तैयार है। हे रिया कहकर कुछ भी पूछिए।",and:"और",
+ n:{person:"एक व्यक्ति",chair:"एक कुर्सी","dining table":"एक मेज़",laptop:"एक लैपटॉप","cell phone":"एक मोबाइल फोन",bottle:"एक बोतल",book:"एक किताब",car:"एक कार",bus:"एक बस",truck:"एक ट्रक",bicycle:"एक साइकिल",motorcycle:"एक मोटरसाइकिल",dog:"एक कुत्ता"}},
+te:{see:"నాకు కనిపిస్తున్నాయి",L:"మీ ఎడమవైపు",F:"మీ ముందు",R:"మీ కుడివైపు",none:"ప్రస్తుతం ప్రత్యేకంగా ఏమీ కనిపించడం లేదు.",care:(o,p)=>`జాగ్రత్త, ${p} ${o} ఉంది.`,appr:o=>`${o} మీ వైపు వస్తోంది.`,yes:"చెప్పండి.",bye:"అసిస్టెంట్‌ను ఆపుతున్నాను.",ready:"రియా సిద్ధంగా ఉంది. హే రియా అని అడగండి.",and:"మరియు",
+ n:{person:"ఒక వ్యక్తి",chair:"ఒక కుర్చీ","dining table":"ఒక బల్ల",laptop:"ఒక ల్యాప్‌టాప్","cell phone":"ఒక మొబైల్ ఫోన్",bottle:"ఒక సీసా",book:"ఒక పుస్తకం",car:"ఒక కారు",bus:"ఒక బస్సు",truck:"ఒక ట్రక్కు",bicycle:"ఒక సైకిల్",motorcycle:"ఒక మోటార్ సైకిల్",dog:"ఒక కుక్క"}},
+ta:{see:"எனக்கு தெரிகிறது",L:"உங்கள் இடதுபுறம்",F:"உங்கள் முன்னால்",R:"உங்கள் வலதுபுறம்",none:"இப்போது முக்கியமாக எதுவும் தெரியவில்லை.",care:(o,p)=>`கவனம், ${p} ${o} உள்ளது.`,appr:o=>`${o} உங்களை நோக்கி வருகிறது.`,yes:"சொல்லுங்கள்.",bye:"உதவியாளரை நிறுத்துகிறேன்.",ready:"ரியா தயார். ஹே ரியா என்று கேளுங்கள்.",and:"மற்றும்",
+ n:{person:"ஒரு நபர்",chair:"ஒரு நாற்காலி","dining table":"ஒரு மேசை",laptop:"ஒரு லேப்டாப்","cell phone":"ஒரு கைபேசி",bottle:"ஒரு பாட்டில்",book:"ஒரு புத்தகம்",car:"ஒரு கார்",bus:"ஒரு பேருந்து",truck:"ஒரு லாரி",bicycle:"ஒரு சைக்கிள்",motorcycle:"ஒரு மோட்டார் சைக்கிள்",dog:"ஒரு நாய்"}},
+kn:{see:"ನನಗೆ ಕಾಣುತ್ತಿದೆ",L:"ನಿಮ್ಮ ಎಡಭಾಗದಲ್ಲಿ",F:"ನಿಮ್ಮ ಮುಂದೆ",R:"ನಿಮ್ಮ ಬಲಭಾಗದಲ್ಲಿ",none:"ಈಗ ವಿಶೇಷವಾಗಿ ಏನೂ ಕಾಣುತ್ತಿಲ್ಲ.",care:(o,p)=>`ಎಚ್ಚರಿಕೆ, ${p} ${o} ಇದೆ.`,appr:o=>`${o} ನಿಮ್ಮ ಕಡೆ ಬರುತ್ತಿದೆ.`,yes:"ಹೇಳಿ.",bye:"ಸಹಾಯಕವನ್ನು ನಿಲ್ಲಿಸುತ್ತಿದ್ದೇನೆ.",ready:"ರಿಯಾ ಸಿದ್ಧವಾಗಿದೆ. ಹೇ ರಿಯಾ ಎಂದು ಕೇಳಿ.",and:"ಮತ್ತು",
+ n:{person:"ಒಬ್ಬ ವ್ಯಕ್ತಿ",chair:"ಒಂದು ಕುರ್ಚಿ","dining table":"ಒಂದು ಮೇಜು",laptop:"ಒಂದು ಲ್ಯಾಪ್‌ಟಾಪ್","cell phone":"ಒಂದು ಮೊಬೈಲ್ ಫೋನ್",bottle:"ಒಂದು ಬಾಟಲಿ",book:"ಒಂದು ಪುಸ್ತಕ",car:"ಒಂದು ಕಾರು",bus:"ಒಂದು ಬಸ್",truck:"ಒಂದು ಟ್ರಕ್",bicycle:"ಒಂದು ಸೈಕಲ್",motorcycle:"ಒಂದು ಮೋಟಾರ್ ಸೈಕಲ್",dog:"ಒಂದು ನಾಯಿ"}},
+ml:{see:"എനിക്ക് കാണാം",L:"നിങ്ങളുടെ ഇടതുവശത്ത്",F:"നിങ്ങളുടെ മുന്നിൽ",R:"നിങ്ങളുടെ വലതുവശത്ത്",none:"ഇപ്പോൾ പ്രത്യേകിച്ച് ഒന്നും കാണുന്നില്ല.",care:(o,p)=>`ശ്രദ്ധിക്കുക, ${p} ${o} ഉണ്ട്.`,appr:o=>`${o} നിങ്ങളുടെ അടുത്തേക്ക് വരുന്നു.`,yes:"പറയൂ.",bye:"അസിസ്റ്റന്റ് നിർത്തുന്നു.",ready:"റിയ തയ്യാറാണ്. ഹേ റിയ എന്ന് പറയൂ.",and:"പിന്നെ",
+ n:{person:"ഒരാൾ",chair:"ഒരു കസേര","dining table":"ഒരു മേശ",laptop:"ഒരു ലാപ്ടോപ്പ്","cell phone":"ഒരു മൊബൈൽ ഫോൺ",bottle:"ഒരു കുപ്പി",book:"ഒരു പുസ്തകം",car:"ഒരു കാർ",bus:"ഒരു ബസ്",truck:"ഒരു ട്രക്ക്",bicycle:"ഒരു സൈക്കിൾ",motorcycle:"ഒരു മോട്ടോർ സൈക്കിൾ",dog:"ഒരു നായ"}}
+};
+let lang="en";const t=()=>T[lang];
+const oname=c=>t().n[c]||(lang==="en"?"a "+c:c);
+
+/* ---- state ---- */
+const S={on:false,stream:null,coco:null,pose:null,det:[],people:[],prevDet:[],wristHist:{},announced:{},lastHazard:0,speaking:false,speakEnd:0,sessionUntil:0,rec:null,busy:false,history:[],lastObjSet:new Set(),lastSceneText:"",lastSceneAt:0};
+const say=(m)=>{$("live").textContent=m};
+const addChat=(who,txt)=>{const d=document.createElement("div");d.className=who==="You"?"u":"r";d.textContent=who+": "+txt;$("chat").prepend(d)};
+function banner(m){const a=$("alert");a.textContent=m;a.style.display=m?"block":"none"}
+
+/* ---- speech out ---- */
+function speak(text,urgent=false){
+  if(!text)return;const ss=speechSynthesis;
+  if(urgent)ss.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang=LOCALE[lang];u.rate=+$("rate").value;
+  const v=ss.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(lang));if(v)u.voice=v;
+  u.onstart=()=>{S.speaking=true};u.onend=u.onerror=()=>{S.speaking=ss.speaking||ss.pending;S.speakEnd=Date.now()};
+  S.speaking=true;ss.speak(u);addChat("Riya",text);say(text);
+}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+
+/* ---- geometry helpers ---- */
+function posOf(b){const cx=(b[0]+b[2]/2)/V.videoWidth;return cx<.33?"L":cx>.66?"R":"F"}
+function distOf(b){const a=b[2]*b[3]/(V.videoWidth*V.videoHeight);return a>.3?"near":a>.08?"medium":"far"}
+const HAZ=new Set(["car","truck","bus","motorcycle","bicycle","train","dog","horse","cow","knife","scissors"]);
+const iou=(a,b)=>{const x=Math.max(a[0],b[0]),y=Math.max(a[1],b[1]),X=Math.min(a[0]+a[2],b[0]+b[2]),Y=Math.min(a[1]+a[3],b[1]+b[3]);const i=Math.max(0,X-x)*Math.max(0,Y-y);return i/(a[2]*a[3]+b[2]*b[3]-i||1)};
+
+/* ---- colour naming ---- */
+function colorName(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/510,d=mx-mn;
+  if(mx<50)return"black";if(d<28)return l>.8?"white":l>.55?"light grey":l>.25?"grey":"black";
+  let h;if(mx===r)h=((g-b)/d+6)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;
+  const dark=l<.3?"dark ":"";
+  if(h<15||h>=345)return dark+"red";if(h<40)return l<.4?"brown":"orange";if(h<70)return dark+"yellow";if(h<160)return dark+"green";if(h<200)return dark+"teal";if(h<255)return dark+"blue";if(h<290)return dark+"purple";return dark+"pink"}
+const cv=document.createElement("canvas"),cx=cv.getContext("2d",{willReadFrequently:true});
+function sample(x0,y0,x1,y1){const w=Math.max(4,x1-x0|0),h=Math.max(4,y1-y0|0);if(!isFinite(w+h)||x0<0||y0<0)return null;cv.width=w;cv.height=h;
+  try{cx.drawImage(V,x0,y0,w,h,0,0,w,h)}catch(e){return null}const d=cx.getImageData(0,0,w,h).data;let r=0,g=0,b=0,n=0;
+  for(let i=0;i<d.length;i+=16){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return n?colorName(r/n,g/n,b/n):null}
+
+/* ---- pose -> activity ---- */
+function kp(p,n){const k=p.keypoints.find(k=>k.name===n);return k&&k.score>.3?k:null}
+function analysePose(p,idx){
+  const ls=kp(p,"left_shoulder"),rs=kp(p,"right_shoulder"),lh=kp(p,"left_hip"),rh=kp(p,"right_hip"),lk=kp(p,"left_knee"),rk=kp(p,"right_knee"),lw=kp(p,"left_wrist"),rw=kp(p,"right_wrist"),la=kp(p,"left_ankle"),ra=kp(p,"right_ankle");
+  const out={acts:[],uncertain:[]};const sh=ls&&rs?(ls.y+rs.y)/2:null,hp=lh&&rh?(lh.y+rh.y)/2:null,kn=lk&&rk?(lk.y+rk.y)/2:null;
+  const torso=sh!=null&&hp!=null?hp-sh:null;
+  if(torso>0){
+    if(kn!=null){(kn-hp)<torso*.55?out.uncertain.push("sitting"):out.acts.push("standing")}
+    if(sh!=null&&(la||ra)&&torso<(V.videoHeight*.08))out.uncertain.push("bending down");
+  }
+  const hist=S.wristHist[idx]=(S.wristHist[idx]||[]);
+  for(const [w,nm] of [[lw,"l"],[rw,"r"]]){if(w&&sh!=null&&w.y<sh-5){const h=hist.filter(x=>x.s===nm);out.raised=true;hist.push({s:nm,x:w.x,t:Date.now()})}}
+  const rec=hist.filter(x=>Date.now()-x.t<1500);S.wristHist[idx]=rec;
+  if(rec.length>6){const xs=rec.map(r=>r.x);if(Math.max(...xs)-Math.min(...xs)>V.videoWidth*.06)out.waving=true}
+  if(out.waving)out.uncertain.push("waving");else if(out.raised)out.acts.push("raising a hand");
+  const xs=p.keypoints.filter(k=>k.score>.3).map(k=>k.x),ys=p.keypoints.filter(k=>k.score>.3).map(k=>k.y);
+  out.box=xs.length?[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]:null;
+  out.wrists=[lw,rw].filter(Boolean);out.sh=[ls,rs];out.hp=[lh,rh];out.kn=[lk,rk];out.la=[la,ra];
+  return out;
+}
+function describePeople(){
+  const lines=[];const ppl=S.people.slice().sort((a,b)=>(a.box?a.box[0]:0)-(b.box?b.box[0]:0));
+  const solo=ppl.length===1&&$("cam").value==="user";
+  ppl.forEach((p,i)=>{
+    const who=solo?"You are":ppl.length===1?"A person is":`Person ${i+1} is`;const a=[];
+    p.acts.forEach(x=>a.push(x));p.uncertain.forEach(x=>a.push("possibly "+x));
+    for(const o of S.det){const near=p.wrists.some(w=>w.x>o.bbox[0]-20&&w.x<o.bbox[0]+o.bbox[2]+20&&w.y>o.bbox[1]-20&&w.y<o.bbox[1]+o.bbox[3]+20);
+      if(!near)continue;
+      if(o.class==="cell phone")a.push("holding what looks like a mobile phone");
+      else if(["cup","bottle","wine glass"].includes(o.class))a.push(`holding what may be a ${o.class==="bottle"?"bottle":"cup"}`);
+      else if(o.class==="book")a.push("holding what may be a book");
+    }
+    if(p.acts.includes("standing")===false&&S.det.some(o=>o.class==="laptop"&&p.box&&iou(o.bbox,p.box)>.05))a.push("possibly working on a laptop");
+    if(p.mv)a.push(p.mv);
+    lines.push(a.length?`${who} ${[...new Set(a)].join(", ")}.`:`${who} visible.`);
+  });
+  return lines;
+}
+function clothing(p){
+  if(!p||!p.sh[0]||!p.sh[1]||!p.hp[0]||!p.hp[1])return null;
+  const x0=Math.min(p.sh[0].x,p.sh[1].x),x1=Math.max(p.sh[0].x,p.sh[1].x),y0=(p.sh[0].y+p.sh[1].y)/2,y1=(p.hp[0].y+p.hp[1].y)/2,w=x1-x0;
+  const top=sample(x0+w*.2,y0+(y1-y0)*.2,x1-w*.2,y1-(y1-y0)*.2);let bot=null;
+  const k=p.kn[0]&&p.kn[1]?(p.kn[0].y+p.kn[1].y)/2:null;
+  if(k)bot=sample(x0+w*.2,y1+(k-y1)*.2,x1-w*.2,k-(k-y1)*.2);
+  const extra=S.det.filter(o=>["backpack","handbag","tie","umbrella","suitcase"].includes(o.class)).map(o=>o.class==="handbag"?"a bag":o.class==="tie"?"a tie":"a "+o.class);
+  const parts=[];if(top)parts.push(`a ${top} top`);if(bot)parts.push(`${bot} trousers or skirt`);parts.push(...extra);
+  return parts.length?`You appear to be wearing ${parts.join(", ")}.`:null;
+}
+
+/* ---- detection loop ---- */
+async function detectServer(){
+  const c=document.createElement("canvas");c.width=V.videoWidth;c.height=V.videoHeight;c.getContext("2d").drawImage(V,0,0);
+  const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.7));const f=new FormData();f.append("file",blob,"f.jpg");
+  const r=await fetch("/detect",{method:"POST",body:f});return(await r.json()).detections;
+}
+let tick=0;
+async function loop(){
+  if(!S.on)return;
+  if(V.readyState>=2&&!S.busy){S.busy=true;try{
+    let dets;
+    if($("srv").checked){try{dets=await detectServer()}catch(e){banner("Custom YOLO server not reachable. Switching to in-browser model.");$("srv").checked=false;dets=await S.coco.detect(V)}}
+    else dets=(await S.coco.detect(V,20,.45));
+    S.prevDet=S.det;S.det=dets.map(d=>({class:d.class,score:d.score,bbox:d.bbox}));
+    if(tick++%2===0){const poses=await S.pose.estimatePoses(V);
+      const prev=S.people;S.people=poses.filter(p=>p.score>.25||p.keypoints.filter(k=>k.score>.3).length>6).map((p,i)=>{const a=analysePose(p,i);
+        const old=prev.find(q=>q.box&&a.box&&Math.abs(q.box[0]-a.box[0])<V.videoWidth*.2);
+        if(old&&old.box&&a.box){const dx=Math.abs((a.box[0]+a.box[2]/2)-(old.box[0]+old.box[2]/2));if(dx>V.videoWidth*.03)a.mv="possibly moving";}return a});}
+    analyse();render();
+  }catch(e){console.error(e)}S.busy=false}
+  setTimeout(loop,120);
+}
+function approaching(o){
+  const same=S.prevDet.filter(p=>p.class===o.class).sort((a,b)=>Math.abs(a.bbox[0]-o.bbox[0])-Math.abs(b.bbox[0]-o.bbox[0]))[0];
+  if(!same)return false;const g=(o.bbox[2]*o.bbox[3])/(same.bbox[2]*same.bbox[3]);return g>1.12&&distOf(o.bbox)!=="far";
+}
+function analyse(){
+  const now=Date.now();let hazard=null;
+  for(const o of S.det){
+    const near=distOf(o.bbox)==="near",pos=posOf(o.bbox);
+    if(o.score<.5)continue;
+    if(HAZ.has(o.class)&&(near||approaching(o))&&now-S.lastHazard>6000)hazard={o,pos,text:approaching(o)?t().appr(oname(o.class)):t().care(oname(o.class),t()[pos])};
+    else if(!HAZ.has(o.class)&&o.class!=="person"&&near&&pos==="F"&&now-S.lastHazard>6000)hazard={o,pos,text:t().care(lang==="en"?"an obstacle":oname(o.class),t()[pos])};
+    else if(o.class==="person"&&approaching(o)&&near&&now-S.lastHazard>8000)hazard={o,pos,text:t().appr(oname("person"))};
+  }
+  if(hazard&&!S.busySpeak){S.lastHazard=now;speak(hazard.text,true);return}
+  const keys=S.det.filter(o=>o.score>.55).map(o=>o.class);const fresh=[];
+  for(const k of new Set(keys)){if(!S.lastObjSet.has(k)&&(!S.announced[k]||now-S.announced[k]>25000)){fresh.push(k);S.announced[k]=now;S.history.unshift(`${new Date().toLocaleTimeString()} – ${k}`)}}
+  S.lastObjSet=new Set(keys);
+  if(!$("auto").checked||S.speaking||now<S.sessionUntil)return;
+  if(fresh.length&&now-S.lastSceneAt>5000){S.lastSceneAt=now;const parts=fresh.slice(0,3).map(k=>{const o=S.det.find(d=>d.class===k);return `${oname(k)} ${t()[posOf(o.bbox)]}`});speak(`${t().see} ${parts.join(", ")}.`)}
+}
+function sceneText(){
+  const o=S.det.filter(d=>d.score>.5);if(!o.length)return t().none;
+  const seen=new Set(),parts=[];
+  for(const d of o.sort((a,b)=>b.bbox[2]*b.bbox[3]-a.bbox[2]*a.bbox[3])){const p=posOf(d.bbox),k=d.class+p;if(seen.has(k))continue;seen.add(k);parts.push(`${oname(d.class)} ${t()[p]}`);if(parts.length>=6)break}
+  return `${t().see} ${parts.join(", ")}.`;
+}
+function envText(){
+  const c=new Set(S.det.map(d=>d.class));
+  const out=["car","truck","bus","motorcycle","bicycle","traffic light","stop sign","fire hydrant","bench","train","boat"].some(x=>c.has(x));
+  const inn=["chair","couch","bed","dining table","tv","laptop","refrigerator","oven","toilet","sink","microwave"].some(x=>c.has(x));
+  return out?"Likely outdoors, vehicles or road objects visible":inn?"Likely indoors, furniture visible":"Cannot tell indoor or outdoor yet";
+}
+
+/* ---- render ---- */
+function render(){
+  OV.width=V.videoWidth;OV.height=V.videoHeight;octx.clearRect(0,0,OV.width,OV.height);octx.lineWidth=4;octx.font="bold 22px sans-serif";
+  for(const d of S.det){if(d.score<.45)continue;octx.strokeStyle="#3dd6c6";octx.strokeRect(...d.bbox);const l=`${d.class} ${(d.score*100)|0}%`;octx.fillStyle="#000a";octx.fillRect(d.bbox[0],d.bbox[1]-26,octx.measureText(l).width+8,26);octx.fillStyle="#fff";octx.fillText(l,d.bbox[0]+4,d.bbox[1]-5)}
+  octx.fillStyle="#ffd166";for(const p of S.people)for(const k of Object.values(p.wrists||[]))octx.fillRect(k.x-5,k.y-5,10,10);
+  const L=S.det.filter(d=>d.score>.45).map(d=>`<li>${d.class} – ${t()===T.en?{L:"left",F:"center",R:"right"}[posOf(d.bbox)]:posOf(d.bbox)}, ${distOf(d.bbox)} (${(d.score*100)|0}%)</li>`).join("");
+  $("objs").innerHTML=L||"<li>Nothing detected</li>";
+  const a=describePeople();$("acts").innerHTML=a.length?a.map(x=>`<li>${x}</li>`).join(""):"<li>No people visible</li>";
+  $("env").textContent=envText();$("hist").innerHTML=S.history.slice(0,30).map(x=>`<div>${x}</div>`).join("");
+}
+
+/* ---- questions ---- */
+async function ocr(){
+  speak(lang==="en"?"Reading. Please hold steady.":t().yes);
+  const c=document.createElement("canvas");c.width=V.videoWidth;c.height=V.videoHeight;c.getContext("2d").drawImage(V,0,0);
+  try{const r=await Tesseract.recognize(c,"eng");const tx=r.data.text.replace(/\s+/g," ").trim();
+    speak(tx.length>3?`It says: ${tx.slice(0,500)}`:"I couldn't read any clear text. Try moving closer and holding the page flat.",true)}
+  catch(e){speak("Text reading failed. Check your internet connection.")}
+}
+function answer(q){
+  q=q.toLowerCase();
+  if(/stop (the )?assistant|turn off|shut down|बंद|ఆపు/.test(q)){stopAssistant();return}
+  const lm=q.match(/(?:speak|language|switch to|change to)\s+(english|telugu|hindi|tamil|kannada|malayalam)/);
+  if(lm){const k=Object.keys(LNAME).find(k=>LNAME[k].toLowerCase()===lm[1]);$("lang").value=k;setLang(k);speak(t().yes);return}
+  if(/slower|speak slow/.test(q)){$("rate").value=Math.max(.6,+$("rate").value-.2);return speak("Okay, slower.")}
+  if(/faster|speak fast/.test(q)){$("rate").value=Math.min(1.6,+$("rate").value+.2);return speak("Okay, faster.")}
+  if(/written|read (this|that|it)|what does it say|text/.test(q))return ocr();
+  if(/wearing|clothes|dress/.test(q)){const p=S.people[0];const c=clothing(p);return speak(c||"I can't see your clothes clearly. Please step back so your upper body and legs are in view.")}
+  if(/holding|hand|phone/.test(q)){const l=describePeople().filter(x=>/holding/.test(x));const ph=S.det.some(o=>o.class==="cell phone");
+    return speak(l.length?l.join(" "):ph?"I can see a mobile phone, but I'm not sure it's in your hand.":"I can't see a phone right now.")}
+  if(/anyone|someone|people|person|who is/.test(q)){const n=S.det.filter(o=>o.class==="person"&&o.score>.5);
+    if(!n.length)return speak("I can't see anyone right now.");
+    return speak(`I can see ${n.length===1?"one person":n.length+" people"}, ${n.map(o=>t()[posOf(o.bbox)]).join(", ")}. ${describePeople().join(" ")}`)}
+  if(/doing|activity|am i (sitting|standing)|what am i/.test(q)){const a=describePeople();return speak(a.length?a.join(" "):"I can't see you clearly enough to tell.")}
+  if(/safe|clear to walk|can i walk|path/.test(q)){const f=S.det.filter(o=>posOf(o.bbox)==="F"&&distOf(o.bbox)!=="far");
+    return speak((f.length?`I can see ${f.map(o=>oname(o.class)).join(", ")} ahead. `:"I don't detect anything directly ahead. ")+"But I can't guarantee the path is safe. Please use your cane or guide and proceed carefully.")}
+  if(/where is|find|locate/.test(q)){const w=q.replace(/.*(where is|find|locate)( my| the| a)?/,"").trim().replace(/mobile|phone/,"cell phone").replace(/table/,"dining table").replace(/(laptop|bottle|chair|book|cup|remote|bag|backpack|keys?)s?$/,"$1");
+    const o=S.det.find(d=>w&&(d.class.includes(w)||w.includes(d.class)));return speak(o?`${oname(o.class)} ${t()[posOf(o.bbox)]}, ${distOf(o.bbox)}.`:`I can't see ${w||"that"} right now. It may not be in view, or I may not recognise it yet.`)}
+  if(/environment|where am i|surround|around/.test(q))return speak(`${envText()}. ${sceneText()}`);
+  speak(sceneText());
+}
+
+/* ---- wake word + speech in ---- */
+const WAKE=/\b(hey |hi |ok |okay |hello )?(riya|ria|reya|rhea|priya|riyaa|रिया|రియా|ரியா|ರಿಯಾ|റിയ)\b/i;
+function startRec(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){banner("Voice input needs Google Chrome or Microsoft Edge.");return}
+  const r=S.rec=new SR();r.continuous=true;r.interimResults=false;r.lang=LOCALE[lang];
+  r.onstart=()=>{$("pMic").textContent="Mic: listening";$("pMic").className="pill on"};
+  r.onresult=e=>{
+    for(let i=e.resultIndex;i<e.results.length;i++){if(!e.results[i].isFinal)continue;
+      const tx=e.results[i][0].transcript.trim();if(!tx)continue;
+      if(S.speaking||Date.now()-S.speakEnd<700)continue; /* ignore Riya's own voice */
+      const m=tx.match(WAKE);const active=Date.now()<S.sessionUntil;
+      if(!m&&!active)continue;
+      const q=m?tx.replace(WAKE,"").replace(/^[\s,.!?]+/,""):tx;
+      S.sessionUntil=Date.now()+25000;$("pMic").className="pill listen";$("pAsst").textContent="Assistant: listening";
+      addChat("You",tx);
+      if(!q){beep();speak(t().yes,true)}else answer(q);
+      setTimeout(()=>{$("pMic").className="pill on";$("pAsst").textContent="Assistant: on"},3000);
+    }};
+  r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")banner("Microphone is blocked. Allow microphone access in the browser address bar.")};
+  r.onend=()=>{$("pMic").textContent="Mic: off";$("pMic").className="pill";if(S.on)setTimeout(()=>{try{r.start()}catch(e){}},250)};
+  try{r.start()}catch(e){}
+}
+
+/* ---- start / stop ---- */
+function setLang(l){lang=l;$("pLang").textContent="Language: "+LNAME[l];document.documentElement.lang=l;if(S.rec){S.rec.onend=null;S.rec.abort();if(S.on)setTimeout(startRec,300)}}
+async function startAssistant(){
+  if(S.on)return;banner("");$("pAsst").textContent="Assistant: loading";speechSynthesis.cancel();
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:$("cam").value,width:640,height:480},audio:false});
+    V.srcObject=S.stream;await V.play();
+  }catch(e){banner("Camera could not start. Allow camera access and make sure no other app is using it.");$("pAsst").textContent="Assistant: off";return}
+  try{
+    if(!S.coco){$("pModel").textContent="Models: loading…";await tf.ready();
+      S.coco=await cocoSsd.load({base:"lite_mobilenet_v2"});
+      S.pose=await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet,{modelType:poseDetection.movenet.modelType.MULTIPOSE_LIGHTNING,enableTracking:true});}
+    $("pModel").textContent="Models: ready";$("pModel").className="pill on";
+  }catch(e){banner("Models failed to load. Check your internet connection and reload.");console.error(e);return}
+  S.on=true;$("pAsst").textContent="Assistant: on";$("pAsst").className="pill on";
+  startRec();speak(t().ready,true);loop();
+}
+function stopAssistant(){
+  if(!S.on)return;speak(t().bye,true);S.on=false;
+  if(S.rec){S.rec.onend=null;S.rec.abort()}
+  if(S.stream)S.stream.getTracks().forEach(x=>x.stop());V.srcObject=null;octx.clearRect(0,0,OV.width,OV.height);
+  $("pAsst").textContent="Assistant: off";$("pAsst").className="pill";$("pMic").textContent="Mic: off";$("pMic").className="pill";
+}
+$("start").onclick=startAssistant;$("stop").onclick=stopAssistant;
+$("lang").onchange=e=>setLang(e.target.value);
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!["SELECT","INPUT","BUTTON"].includes(document.activeElement.tagName)){e.preventDefault();S.on?stopAssistant():startAssistant()}});
+speechSynthesis.onvoiceschanged=()=>{};
+</script>
+</body>
+</html>

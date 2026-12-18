@@ -1,0 +1,34 @@
+﻿{
+    "weights_path":  "C:\\DEEP LEARNING\\Project Sneha\\Project\\backend\\weights\\riya_har_15_cls.pt",
+    "base_model":  "yolov8s-cls.pt",
+    "dataset":  "kaggle:meetnagadia/human-action-recognition-har-dataset",
+    "classes":  [
+                    "calling",
+                    "clapping",
+                    "cycling",
+                    "dancing",
+                    "drinking",
+                    "eating",
+                    "fighting",
+                    "hugging",
+                    "laughing",
+                    "listening_to_music",
+                    "running",
+                    "sitting",
+                    "sleeping",
+                    "texting",
+                    "using_laptop"
+                ],
+    "epochs":  12,
+    "imgsz":  224,
+    "batch":  64,
+    "device":  "NVIDIA GeForce RTX 2050",
+    "train_seconds":  1624.3,
+    "trained_at":  1797527810.513563,
+    "metrics":  {
+                    "top1_accuracy":  0.828,
+                    "top5_accuracy":  0.9804,
+                    "train_images":  10710,
+                    "val_images":  1890
+                }
+}

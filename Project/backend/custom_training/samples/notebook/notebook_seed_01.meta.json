@@ -1,0 +1,10 @@
+{
+  "class_name": "notebook",
+  "source": "seed_collage",
+  "bbox_norm": [
+    0.05,
+    0.02,
+    0.96,
+    0.99
+  ]
+}
